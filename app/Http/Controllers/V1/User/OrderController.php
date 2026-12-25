@@ -150,6 +150,7 @@ class OrderController extends Controller
         }
 
         DB::beginTransaction();
+        try {
         $order = new Order();
         $orderService = new OrderService($order);
         $order->user_id = $request->user['id'];
@@ -159,7 +160,7 @@ class OrderController extends Controller
         $order->total_amount = $plan[$request->input('period')];
 
         if ($request->input('coupon_code')) {
-            $couponService = new CouponService($request->input('coupon_code'));
+            $couponService = new CouponService($request->input('coupon_code'), true);
             if (!$couponService->use($order)) {
                 DB::rollBack();
                 abort(500, __('Coupon failed'));
@@ -198,6 +199,12 @@ class OrderController extends Controller
         }
 
         DB::commit();
+        } catch (\Throwable $e) {
+            if (DB::transactionLevel() > 0) {
+                DB::rollBack();
+            }
+            throw $e;
+        }
 
         return response([
             'data' => $order->trade_no

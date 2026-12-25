@@ -13,11 +13,13 @@ class CouponService
     public $userId;
     public $period;
 
-    public function __construct($code)
+    public function __construct($code, bool $lock = false)
     {
-        $this->coupon = Coupon::where('code', $code)
-            ->lockForUpdate()
-            ->first();
+        $query = Coupon::where('code', $code);
+        if ($lock) {
+            $query->lockForUpdate();
+        }
+        $this->coupon = $query->first();
     }
 
     public function use(Order $order):bool
